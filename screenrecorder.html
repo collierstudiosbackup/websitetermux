@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Screen Recorder</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <div class="page-shell">
+        <header class="hero">
+            <p class="eyebrow">Capture your screen</p>
+            <h1>Screen Recorder</h1>
+            <p>Start a recording with your preferred resolution and frame rate.</p>
+        </header>
+
+        <nav>
+            <ul>
+                <li><a href="aboutme.html">About Me</a></li>
+                <li><a href="contactme.html">Contact Me</a></li>
+                <li><a href="lateststream.html">Latest Stream</a></li>
+                <li><a href="downloads.html">Downloads</a></li>
+                <li><a href="search.html">Search</a></li>
+                <li><a href="searchandplay.html">Search and Play</a></li>
+                <li><a href="screenrecorder.html" class="active">Screen Recorder</a></li>
+                <li><a href="clock.html">Clock</a></li>
+            </ul>
+        </nav>
+
+        <div class="container">
+            <h1>Screen Recorder</h1>
+            <label for="resolution">Resolution:</label>
+            <select id="resolution">
+                <option value="1920x1080">1080p</option>
+                <option value="1280x720">720p</option>
+                <option value="640x480">480p</option>
+            </select>
+
+            <label for="framerate">Frame Rate:</label>
+            <input type="number" id="framerate" value="30" min="1" max="60">
+
+            <div>
+                <button id="start">Start Recording</button>
+                <button id="stop" disabled>Stop Recording</button>
+            </div>
+            <a id="download">Download Recording</a>
+        </div>
+
+        <script>
+            let mediaRecorder;
+            let recordedChunks = [];
+            let stream;
+
+            document.getElementById('start').addEventListener('click', async () => {
+                const resolution = document.getElementById('resolution').value.split('x');
+                const frameRate = parseInt(document.getElementById('framerate').value, 10);
+
+                recordedChunks = [];
+                const downloadLink = document.getElementById('download');
+                downloadLink.style.display = 'none';
+
+                stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: {
+                        width: parseInt(resolution[0], 10),
+                        height: parseInt(resolution[1], 10),
+                        frameRate: frameRate
+                    }
+                });
+
+                mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+                mediaRecorder.ondataavailable = event => recordedChunks.push(event.data);
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    downloadLink.href = url;
+                    downloadLink.download = 'recording.webm';
+                    downloadLink.style.display = 'block';
+                    downloadLink.textContent = 'Download Recording';
+                };
+
+                mediaRecorder.start();
+                document.getElementById('start').disabled = true;
+                document.getElementById('stop').disabled = false;
+            });
+
+            document.getElementById('stop').addEventListener('click', () => {
+                mediaRecorder.stop();
+                stream.getTracks().forEach(track => track.stop());
+                document.getElementById('start').disabled = false;
+                document.getElementById('stop').disabled = true;
+            });
+        </script>
+
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+            </ul>
+        </nav>
+    </div>
+</body>
+</html>

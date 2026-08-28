@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DoorDash Touch Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#101217;
+ color:white;
+ font-family:system-ui,Segoe UI,sans-serif;
+}
+.app{
+ width:100%;
+ max-width:1000px;
+ margin:auto;
+ padding:15px;
+}
+h1{
+ font-size:clamp(28px,5vw,42px);
+ margin:5px 0 15px;
+ text-align:center;
+}
+.grid{
+ display:grid;
+ grid-template-columns:1fr;
+ gap:15px;
+}
+.panel{
+ background:#1b1f27;
+ border:2px solid #3a404d;
+ border-radius:25px;
+ padding:18px;
+}
+h2{
+ margin:0 0 12px;
+ font-size:28px;
+}
+input{
+ width:100%;
+ height:65px;
+ font-size:24px;
+ padding:15px;
+ margin-bottom:12px;
+ border-radius:18px;
+ border:2px solid #3a404d;
+ background:#252a33;
+ color:white;
+}
+button{
+ width:100%;
+ height:70px;
+ margin:6px 0;
+ border:0;
+ border-radius:20px;
+ color:white;
+ font-size:24px;
+ font-weight:900;
+}
+.arrive{background:#176b3b}
+.pickup{background:#15548a}
+.deliver{background:#b92e40}
+.small{background:#292f3a;height:55px;font-size:20px}
+
+.stats{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+}
+.stat{
+ background:#252a33;
+ border-radius:18px;
+ padding:15px;
+ text-align:center;
+ font-size:22px;
+}
+.stat b{
+ display:block;
+ font-size:34px;
+}
+
+.order{
+ background:#252a33;
+ border-radius:20px;
+ padding:18px;
+ margin-top:12px;
+ font-size:22px;
+}
+.time{
+ margin-top:8px;
+ color:#9ee7b7;
+ font-size:20px;
+}
+.complete{
+ border:3px solid #29d978;
+}
+
+@media(min-width:900px){
+ .grid{
+  grid-template-columns:1fr 1fr;
+  align-items:start;
+ }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<h1>🚗 DoorDash Delivery Tracker</h1>
+
+<div class="grid">
+
+<div class="panel">
+<h2>New Delivery</h2>
+
+<input id="store" placeholder="🏪 Store Name">
+<input id="customer" placeholder="👤 Customer Name">
+
+<button class="arrive" onclick="arrive()">🏪 ARRIVED AT STORE</button>
+<button class="pickup" onclick="pickedUp()">📦 PICKED UP ORDER</button>
+<button class="deliver" onclick="delivered()">🏠 DELIVERED</button>
+
+</div>
+
+
+<div class="panel">
+
+<h2>History</h2>
+
+<div class="stats">
+<div class="stat"><b id="total">0</b>Deliveries</div>
+<div class="stat"><b id="active">0</b>Active</div>
+</div>
+
+<div id="list"></div>
+
+<button class="small" onclick="exportData()">⬇ Export</button>
+<button class="small" onclick="clearAll()">🗑 Clear</button>
+
+</div>
+
+</div>
+</div>
+
+
+<script>
+const KEY="doorDashTouchTracker";
+let deliveries=JSON.parse(localStorage.getItem(KEY)||"[]");
+let current=null;
+
+function now(){
+ return new Date().toLocaleTimeString([],{
+ hour:"numeric",
+ minute:"2-digit"
+ });
+}
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(deliveries));
+}
+
+function arrive(){
+ let store=document.getElementById("store").value;
+ let customer=document.getElementById("customer").value;
+
+ if(!store||!customer){
+  alert("Enter store and customer");
+  return;
+ }
+
+ current={
+  id:Date.now(),
+  store,
+  customer,
+  arrived:now(),
+  pickup:"",
+  delivered:""
+ };
+
+ deliveries.unshift(current);
+ save();
+ render();
+}
+
+function pickedUp(){
+ if(!current){
+  alert("Start a delivery first");
+  return;
+ }
+
+ current.pickup=now();
+ save();
+ render();
+}
+
+function delivered(){
+ if(!current){
+  alert("Start a delivery first");
+  return;
+ }
+
+ current.delivered=now();
+ current=null;
+
+ document.getElementById("store").value="";
+ document.getElementById("customer").value="";
+
+ save();
+ render();
+}
+
+function render(){
+
+document.getElementById("total").textContent=deliveries.length;
+
+document.getElementById("active").textContent=
+deliveries.filter(x=>!x.delivered).length;
+
+document.getElementById("list").innerHTML=
+deliveries.map(x=>`
+
+<div class="order ${x.delivered?'complete':''}">
+<b>🏪 ${x.store}</b><br>
+👤 ${x.customer}
+
+<div class="time">🏪 Arrived: ${x.arrived}</div>
+<div class="time">📦 Pickup: ${x.pickup||"Waiting"}</div>
+<div class="time">🏠 Delivered: ${x.delivered||"In Progress"}</div>
+
+</div>
+
+`).join("") || "<p>No deliveries yet</p>";
+
+}
+
+function exportData(){
+let blob=new Blob([JSON.stringify(deliveries,null,2)],{type:"application/json"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="doordash-history.json";
+a.click();
+}
+
+function clearAll(){
+if(confirm("Delete all deliveries?")){
+deliveries=[];
+localStorage.removeItem(KEY);
+render();
+}
+}
+
+render();
+</script>
+
+</body>
+</html>

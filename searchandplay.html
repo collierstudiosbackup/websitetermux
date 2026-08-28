@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YouTube Search and Play</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <p class="eyebrow">Video explorer</p>
+      <h1>Search and Play</h1>
+      <p>Find YouTube videos and play them directly from the page.</p>
+    </header>
+
+    <nav>
+      <ul>
+        <li><a href="aboutme.html">About Me</a></li>
+        <li><a href="contactme.html">Contact Me</a></li>
+        <li><a href="lateststream.html">Latest Stream</a></li>
+        <li><a href="downloads.html">Downloads</a></li>
+        <li><a href="search.html">Search</a></li>
+        <li><a href="searchandplay.html" class="active">Search and Play</a></li>
+        <li><a href="screenrecorder.html">Screen Recorder</a></li>
+        <li><a href="clock.html">Clock</a></li>
+      </ul>
+    </nav>
+
+    <div class="card">
+      <input type="text" id="searchQuery" placeholder="Enter search text">
+      <button onclick="searchVideos()">Search</button>
+      <div id="results"></div>
+      <div id="videoPlayer"></div>
+    </div>
+
+    <script>
+      const API_KEY = "AIzaSyBpKMNKKAL7r8UyxbdlTn4zyvATF4nfsNU";
+
+      function searchVideos() {
+        const query = document.getElementById("searchQuery").value.trim();
+        if (!query) {
+          alert("Please enter a search query.");
+          return;
+        }
+
+        const apiUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=15&q=${encodeURIComponent(query)}&key=${API_KEY}`;
+
+        fetch(apiUrl)
+          .then(response => response.json())
+          .then(data => {
+            if (data.items && data.items.length > 0) {
+              displayResults(data.items);
+            } else {
+              document.getElementById("results").innerHTML = "<p>No results found.</p>";
+            }
+          })
+          .catch(error => {
+            console.error("Error fetching data from YouTube API:", error);
+            alert("An error occurred. Check the console for details.");
+          });
+      }
+
+      function displayResults(videos) {
+        const resultsContainer = document.getElementById("results");
+        resultsContainer.innerHTML = "";
+
+        videos.forEach(video => {
+          const videoId = video.id.videoId;
+          const title = video.snippet.title;
+          const thumbnailUrl = video.snippet.thumbnails.medium.url;
+
+          const videoElement = document.createElement("div");
+          videoElement.classList.add("video-result");
+          videoElement.innerHTML = `
+            <img src="${thumbnailUrl}" alt="${title}" onclick="playVideo('${videoId}')">
+            <p>${title}</p>
+          `;
+          resultsContainer.appendChild(videoElement);
+        });
+      }
+
+      function playVideo(videoId) {
+        document.getElementById("videoPlayer").innerHTML = `
+          <iframe width="560" height="315"
+                  src="https://www.youtube.com/embed/${videoId}?autoplay=1"
+                  frameborder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowfullscreen>
+          </iframe>
+        `;
+      }
+    </script>
+
+    <nav>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+      </ul>
+    </nav>
+  </div>
+</body>
+</html>
